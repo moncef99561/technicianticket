@@ -36,7 +36,7 @@ Il ajoute :
 1. **Cloner le dépôt dans le dossier des plugins GLPI** :
 
 ```bash
-git clone https://github.com/ton-utilisateur/technicianticket.git
+git clone https://github.com/moncef99561/technicianticket.git
 
 ### Activer le plugin
 

@@ -11,6 +11,14 @@ function plugin_init_technicianticket() {
     // CSRF compliant
     $PLUGIN_HOOKS['csrf_compliant']['technicianticket'] = true;
 
+    // Ajouter CSS et JS
+    $PLUGIN_HOOKS['add_javascript']['technicianticket'] = [
+        'front/js/technicianticket.js'
+    ];
+    $PLUGIN_HOOKS['add_css']['technicianticket'] = [
+        'front/css/technicianticket.css'
+    ];
+
     // Formulaire pour Ticket et PlanningExternalEvent
     $PLUGIN_HOOKS['post_item_form']['technicianticket'] = function($params) {
         try {

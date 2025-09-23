@@ -1,0 +1,9 @@
+/* Exemple pour le select et le toggle */
+#dropdown_estPreventif {
+    width: 265px;
+    margin: 10px 0;
+}
+#row_planning_select {
+    display: none;
+}
+

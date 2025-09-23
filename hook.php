@@ -28,12 +28,15 @@ function plugin_technicianticket_ticketForm($params) {
     echo "<select name='planning_id' class='form-select' style='width:265px; margin-top:10px'>";
     echo "<option value=''>------</option>";
 
-    global $DB;
     try {
-        $result = $DB->request("SELECT id, name, date FROM glpi_planningexternalevents WHERE estPreventif = 1");
-        foreach ($result as $row) {
+        $planningObj = new PlanningExternalEvent();
+        $plannings = $planningObj->find(['estPreventif' => 1]);
+
+        foreach ($plannings as $row) {
             $selected = ($selectedPlanning == $row['id']) ? "selected" : "";
-            echo "<option value='".$row['id']."' $selected>".$row['name']." (".$row['date'].")</option>";
+            $name = htmlspecialchars($row['name']);
+            $date = htmlspecialchars($row['date']);
+            echo "<option value='{$row['id']}' $selected>{$name} ({$date})</option>";
         }
     } catch (Exception $e) {
         echo "<option disabled>Erreur lors du chargement des plannings</option>";
@@ -42,13 +45,6 @@ function plugin_technicianticket_ticketForm($params) {
     echo "</select>";
     echo "</td></tr>";
 
-    echo "<script>
-        function togglePlanningSelect() {
-            var select = document.getElementById('dropdown_estPreventif');
-            var row = document.getElementById('row_planning_select');
-            row.style.display = (select.value == '1') ? 'table-row' : 'none';
-        }
-    </script>";
 }
 
 function plugin_technicianticket_planningForm($params) {
@@ -69,26 +65,38 @@ function plugin_technicianticket_planningForm($params) {
     echo "</td></tr>";
 }
 
-// Sauvegarde (Ticket ou Planning)
 function plugin_technicianticket_post_item_save($item) {
     global $DB;
 
     try {
         if ($item instanceof Ticket) {
-            $update = [];
-            $update['estPreventif'] = isset($_POST['estPreventif']) ? (int)$_POST['estPreventif'] : 0;
-            $update['planning_id'] = isset($_POST['planning_id']) && $_POST['planning_id'] > 0 ? (int)$_POST['planning_id'] : null;
-            if (!empty($update)) $DB->update('glpi_tickets', $update, ['id' => $item->getID()]);
+            $estPreventif = (isset($_POST['estPreventif']) ? (int)$_POST['estPreventif'] : 0);
+            $planningId = (isset($_POST['planning_id']) && $_POST['planning_id'] > 0 ? (int)$_POST['planning_id'] : null);
+
+            $item->update([
+                'estPreventif' => $estPreventif,
+                'planning_id'  => $planningId
+            ]);
+
         } elseif ($item instanceof PlanningExternalEvent) {
-            $update = ['estPreventif' => isset($_POST['estPreventif']) ? (int)$_POST['estPreventif'] : 0];
-            $DB->update('glpi_planningexternalevents', $update, ['id' => $item->getID()]);
+            $estPreventif = (isset($_POST['estPreventif']) ? (int)$_POST['estPreventif'] : 0);
+
+            $item->update([
+                'estPreventif' => $estPreventif
+            ]);
         }
+
     } catch (Exception $e) {
-    echo "<div class='ui-state-error ui-corner-all' style='padding:5px; margin-bottom:10px;'>
-            Erreur lors de la sauvegarde : ".htmlspecialchars($e->getMessage())."
-          </div>";
+        // Message générique utilisateur
+        Session::addMessageAfterRedirect(__('Une erreur est survenue.', 'technicianticket'), true, ERROR);
+
+        // Log pour admin
+        $DB->log('plugin_technicianticket_post_item_save: '.$e->getMessage());
     }
 }
+
+
+
 
 // Recherche avancée
 function plugin_technicianticket_getAddSearchOptions($itemtype) {
